@@ -69,15 +69,16 @@ func (t *TCPTransport) ListenAndAccept() (<-chan Peer, error) {
 	return t.peerCh, nil
 }
 
-func (t *TCPTransport) Dial(addr string) error {
+func (t *TCPTransport) Dial(addr string) (Peer, error) {
 	conn, err := net.Dial("tcp", addr)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
+	peer := NewTCPPeer(conn, true)
 	go t.handleConn(conn, true)
 
-	return nil
+	return peer, nil
 }
 
 func (t *TCPTransport) acceptLoop() {
