@@ -31,7 +31,6 @@ func (p *TCPPeer) Id() PeerId {
 type TCPTransportOpts struct {
 	ListenAddr    string
 	HandshakeFunc HandShakeFunc
-	Decoder       Decoder
 	OnPeer        func(Peer) error
 }
 
@@ -115,13 +114,17 @@ func (t *TCPTransport) handleConn(conn net.Conn, outbound bool) {
 
 	//read
 	for {
-		msg := Message{}
-		err = t.Decoder.Decode(conn, &msg)
+		buf := make([]byte, 1024)
+		n, err := conn.Read(buf)
 		if err != nil {
-			fmt.Printf("error decoding message : %s\n", err)
+			fmt.Printf("error reading message : %s\n", err)
 			return
 		}
-		msg.From = peer
+
+		msg := Message{
+			From:    peer,
+			Payload: buf[:n],
+		}
 		t.msgCh <- msg
 	}
 }

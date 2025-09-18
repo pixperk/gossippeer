@@ -47,6 +47,23 @@ type GossipMessage struct {
 	Data      []byte
 }
 
+func (s *Server) Start() error {
+	peerCh, err := s.Transport.ListenAndAccept()
+	if err != nil {
+		return fmt.Errorf("failed to start listening: %w", err)
+	}
+
+	go s.handleIncomingPeers(peerCh)
+	go s.messageLoop()
+
+	if err := s.bootstrapNetwork(); err != nil {
+		return fmt.Errorf("bootstrap failed: %w", err)
+	}
+
+	fmt.Printf("[%s] Server started successfully\n", s.Transport.Addr())
+	return nil
+}
+
 func (s *Server) sendPeerListRequest(peer Peer) {
 	msg := &GossipMessage{
 		Type:      PEER_LIST_REQUEST,
@@ -155,23 +172,6 @@ func (s *Server) bootstrapNetwork() error {
 			s.Transport.Addr(), len(s.peers))
 	}()
 
-	return nil
-}
-
-func (s *Server) Start() error {
-	peerCh, err := s.Transport.ListenAndAccept()
-	if err != nil {
-		return fmt.Errorf("failed to start listening: %w", err)
-	}
-
-	go s.handleIncomingPeers(peerCh)
-	go s.messageLoop()
-
-	if err := s.bootstrapNetwork(); err != nil {
-		return fmt.Errorf("bootstrap failed: %w", err)
-	}
-
-	fmt.Printf("[%s] Server started successfully\n", s.Transport.Addr())
 	return nil
 }
 
